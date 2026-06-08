@@ -33,7 +33,6 @@ def create_chromosome():
     chromosome = ""
 
     for _ in range(CHROMOSOME_LENGTH):
-
         chromosome += random.choice(["0", "1"])
 
     return chromosome
@@ -61,7 +60,6 @@ def create_population():
     population = []
 
     for _ in range(POPULATION_SIZE):
-
         population.append(create_chromosome())
 
     return population
@@ -108,18 +106,14 @@ def tournament_selection(population, fitness_values, k=3):
 
 def roulette_selection(population, fitness_values):
 
-    # shift values to make all positive
     min_fitness = min(fitness_values)
 
     if min_fitness < 0:
 
-        adjusted_fitness = []
-
-        for fitness in fitness_values:
-
-            adjusted_fitness.append(
-                fitness - min_fitness + 1
-            )
+        adjusted_fitness = [
+            fitness - min_fitness + 1
+            for fitness in fitness_values
+        ]
 
     else:
 
@@ -127,13 +121,10 @@ def roulette_selection(population, fitness_values):
 
     total_fitness = sum(adjusted_fitness)
 
-    probabilities = []
-
-    for fitness in adjusted_fitness:
-
-        probabilities.append(
-            fitness / total_fitness
-        )
+    probabilities = [
+        fitness / total_fitness
+        for fitness in adjusted_fitness
+    ]
 
     selected = np.random.choice(
         population,
@@ -141,6 +132,76 @@ def roulette_selection(population, fitness_values):
     )
 
     return selected
+
+# =========================================
+# RANK SELECTION
+# =========================================
+
+def rank_selection(population, fitness_values):
+
+    ranked = sorted(
+        zip(population, fitness_values),
+        key=lambda item: item[1]
+    )
+
+    chromosomes = [
+        chromosome
+        for chromosome, fitness in ranked
+    ]
+
+    ranks = np.arange(
+        1,
+        len(population) + 1
+    )
+
+    probabilities = ranks / np.sum(ranks)
+
+    selected = np.random.choice(
+        chromosomes,
+        p=probabilities
+    )
+
+    return selected
+
+# =========================================
+# STOCHASTIC UNIVERSAL SAMPLING (SUS)
+# =========================================
+
+def sus_selection(population, fitness_values):
+
+    min_fitness = min(fitness_values)
+
+    if min_fitness < 0:
+
+        adjusted_fitness = [
+            fitness - min_fitness + 1
+            for fitness in fitness_values
+        ]
+
+    else:
+
+        adjusted_fitness = fitness_values
+
+    total_fitness = sum(adjusted_fitness)
+
+    probabilities = [
+        fitness / total_fitness
+        for fitness in adjusted_fitness
+    ]
+
+    cumulative = np.cumsum(probabilities)
+
+    pointer = random.random()
+
+    for chromosome, value in zip(
+        population,
+        cumulative
+    ):
+
+        if pointer <= value:
+            return chromosome
+
+    return population[-1]
 
 # =========================================
 # SELECTION WRAPPER
@@ -158,6 +219,27 @@ def select_parent(population, fitness_values):
     elif SELECTION_METHOD == "roulette":
 
         return roulette_selection(
+            population,
+            fitness_values
+        )
+
+    elif SELECTION_METHOD == "rank":
+
+        return rank_selection(
+            population,
+            fitness_values
+        )
+
+    elif SELECTION_METHOD == "sus":
+
+        return sus_selection(
+            population,
+            fitness_values
+        )
+
+    else:
+
+        return tournament_selection(
             population,
             fitness_values
         )
@@ -202,11 +284,8 @@ def mutate(chromosome):
         if random.random() < MUTATION_RATE:
 
             if bit == "0":
-
                 new_chromosome += "1"
-
             else:
-
                 new_chromosome += "0"
 
         else:
@@ -231,7 +310,9 @@ def genetic_algorithm():
 
     for generation in range(GENERATIONS):
 
-        fitness_values = evaluate_population(population)
+        fitness_values = evaluate_population(
+            population
+        )
 
         generation_best_index = np.argmax(
             fitness_values
@@ -252,7 +333,7 @@ def genetic_algorithm():
             best_solution = generation_best_chromosome
 
         best_history.append(
-            max(fitness_values)
+            best_fitness
         )
 
         average_history.append(
@@ -263,7 +344,9 @@ def genetic_algorithm():
 
         if ELITISM:
 
-            new_population.append(best_solution)
+            new_population.append(
+                best_solution
+            )
 
         while len(new_population) < POPULATION_SIZE:
 
@@ -285,15 +368,21 @@ def genetic_algorithm():
             child1 = mutate(child1)
             child2 = mutate(child2)
 
-            new_population.append(child1)
+            new_population.append(
+                child1
+            )
 
             if len(new_population) < POPULATION_SIZE:
 
-                new_population.append(child2)
+                new_population.append(
+                    child2
+                )
 
         population = new_population
 
-    best_x = decode_chromosome(best_solution)
+    best_x = decode_chromosome(
+        best_solution
+    )
 
     return (
         best_x,

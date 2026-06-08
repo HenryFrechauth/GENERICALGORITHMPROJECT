@@ -24,12 +24,14 @@ plt.plot(best_history, label="Best Fitness")
 plt.plot(average_history, label="Average Fitness")
 
 plt.xlabel("Generation")
-plt.ylabel("Fitness")
+plt.ylabel("Fitness Value")
 
 plt.title("GA Convergence")
 
 plt.legend()
 plt.grid()
+
+plt.ylim(5.0, 5.6)
 
 
 plt.show()
